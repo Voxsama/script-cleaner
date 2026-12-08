@@ -467,6 +467,30 @@
     return items;
   }
 
+  // ---------------- Your changes (extra rules the user types in) ----------------
+  // One line per rule, e.g. "साँप to सांप" or "; to ,". Each side is either a
+  // word (Devanagari or Latin letters) or a single punctuation mark. This covers
+  // the cases the built-in prompt.txt parser misses (it is Devanagari-words-only).
+  const EXTRA_PAIR = /^\s*([ऀ-ॿA-Za-z]+|[^0-9ऀ-ॿA-Za-z\s])\s*(?:to|->|=>|→)\s*([ऀ-ॿA-Za-z]+|[^0-9ऀ-ॿA-Za-z\s])\s*$/i;
+  function parseExtraRules(text) {
+    const out = [];
+    for (const line of String(text).split(/\r?\n/)) {
+      if (!line.trim()) continue;
+      const m = line.trim().match(EXTRA_PAIR);
+      if (m && m[1] !== m[2] && !out.some(([a, b]) => a === m[1] && b === m[2])) out.push([m[1], m[2]]);
+    }
+    return out;
+  }
+  // Apply a list of [old, new] pairs to a whole text (all occurrences, in order).
+  function applySwaps(text, pairs) {
+    return String(text).split("\n").map((line) => pairs.reduce((t, [a, b]) => t.split(a).join(b), line)).join("\n");
+  }
+  // Lines that did not parse into a rule, so the site can show what was ignored.
+  function unparsedExtraLines(text) {
+    return String(text).split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !EXTRA_PAIR.test(l));
+  }
+
   root.HindiCleaner = { Rules, processFile, fileParts, withHeader, passageKey, fillReferences, splitQuoteExamples,
-    readXliffParagraphs, findReference, ADD_REFERENCE_HEADER };
+    readXliffParagraphs, findReference, bodyLines, parseExtraRules, applySwaps, unparsedExtraLines,
+    ADD_REFERENCE_HEADER };
 })(typeof window !== "undefined" ? window : globalThis);

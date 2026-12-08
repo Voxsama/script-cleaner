@@ -25,6 +25,8 @@
  .err{color:#b00020}
  .info{color:#555;font-size:13px;margin-top:6px}
  .warn{color:#a15c00;font-size:13px;margin-top:6px}
+ #extra{height:88px;font-size:14px;margin-top:8px}
+ details.card summary{cursor:pointer;font-weight:600}
  footer{color:#777;font-size:13px;margin:30px 0}
  details pre{white-space:pre-wrap;font-size:13px}
 </style></head><body>
@@ -33,14 +35,41 @@
  <div id="drop">Drop Word (.docx) or XLIFF (.xliff) files here<br><small>or click to choose</small>
   <input id="pick" type="file" accept=".docx,.xliff,.xlf" multiple hidden></div>
  <div class="note">Files are converted inside your browser and never uploaded. Results stay on this computer until you press Clear.</div>
+ <div class="card">
+   <div style="font-weight:600">Your changes</div>
+   <div class="note">Add your own “old to new” word or symbol changes, one per line &mdash; e.g.
+     <code>साँप to सांप</code> or <code>; to ,</code>. These are saved on this computer and applied to every result.</div>
+   <textarea id="extra" placeholder="साँप to सांप&#10;; to ,"></textarea>
+   <div id="extrahint" class="note"></div>
+ </div>
  <div id="cards"></div>
  <footer><details><summary id="rulesum">Loading rules…</summary><pre id="rules"></pre></details></footer>
 </main>
-<script src="cleaner.js?v=20261208a"></script>
+<script src="cleaner.js?v=20261208b"></script>
 <script>
 const KEY = "hindiCleaner.results.v3";
+const EXTRA_KEY = "hindiCleaner.extra.v1";
 const drop = document.getElementById("drop"), pick = document.getElementById("pick"), cards = document.getElementById("cards");
 let rules = null, results = [];
+
+// Your own “old to new” changes, remembered on this computer and applied to
+// every result on top of the rules from prompt.txt.
+const extra = document.getElementById("extra"), extrahint = document.getElementById("extrahint");
+let extraText = "";
+const extraPairs = () => HindiCleaner.parseExtraRules(extraText);
+
+// Load your remembered changes, keep them in sync with the box, and apply live.
+try { extra.value = localStorage.getItem(EXTRA_KEY) || ""; } catch (e) {}
+extraText = extra.value;
+function refreshExtra() {
+  extraText = extra.value;
+  const ignored = HindiCleaner.unparsedExtraLines(extraText);
+  extrahint.textContent = ignored.length
+    ? "Ignored (not “old to new”): " + ignored.join(", ") : "";
+  try { localStorage.setItem(EXTRA_KEY, extraText); } catch (e) {}
+  render();
+}
+extra.addEventListener("input", refreshExtra);
 
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const save = () => { try {
@@ -48,11 +77,13 @@ const save = () => { try {
 } catch (e) {} };
 
 // Final text of a result: reference header (own or copied from a file of the
-// same passage) + body. Recomputed for all cards whenever files change.
+// same passage) + body + your own changes. Recomputed for all cards whenever
+// files or your changes differ.
 function finalTexts() {
   const ok = results.filter((r) => !r.error);
   HindiCleaner.fillReferences(ok);
-  for (const r of ok) r.text = HindiCleaner.withHeader(r.header, r.body).join("\n");
+  const pairs = extraPairs();
+  for (const r of ok) r.text = HindiCleaner.applySwaps(HindiCleaner.withHeader(r.header, r.body).join("\n"), pairs);
 }
 
 function render() {
