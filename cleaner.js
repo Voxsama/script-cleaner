@@ -390,7 +390,9 @@
         }
       }
     }
-    return lines;
+    // Layout is already decided above; turn any remaining ; into , only now,
+    // so the option-list detection (which reads '; या') still sees the ;.
+    return lines.map((l) => l.replace(/;/g, ","));
   }
 
   // ---------------- XLIFF ----------------
