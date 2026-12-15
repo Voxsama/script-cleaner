@@ -7,3 +7,5 @@ pause 5 seconds after: इस ओडियो को यहां रोके�
 pause 5 seconds after: ओडियो को यहां रोकें।
 pause 5 seconds before: अभिनय को जारी रखें।
 pause 5 seconds before: अभिनय जारी रखें।
+pause 5 seconds before: नाटक को जारी रखें।
+pause 5 seconds before: नाटक जारी रखें।
